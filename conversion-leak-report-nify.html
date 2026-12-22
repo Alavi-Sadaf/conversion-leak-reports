@@ -6,187 +6,443 @@
 <title>Conversion Leak Report — Nify · Synthetix Lab</title>
 <style>
   :root{
-    --bg:#050505; --panel:#0d0f10; --panel2:#111416;
-    --cyan:#01FFFD; --text:#e0e0e0; --muted:#a0a0a0; --line:rgba(1,255,253,.20);
-    --warn:#ffb454; --bad:#ff6b6b; --ok:#7bd88f;
+    --bg:#f7f6f3; --paper:#ffffff; --ink:#1a1d21; --ink2:#3d434a; --muted:#6b7280;
+    --accent:#0e7490; --accent-soft:#e0f2f5; --line:#d9d6cf; --line2:#e8e6e0;
+    --warn:#9a6b1f; --bad:#9f3535; --ok:#2f6b3a;
+    --serif:Georgia,"Times New Roman","Noto Serif",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.6;font-size:16px}
-  .wrap{max-width:860px;margin:0 auto;padding:32px 20px 80px}
-  header{border:1px solid var(--line);border-radius:12px;padding:28px 24px;background:linear-gradient(180deg,rgba(1,255,253,.05),rgba(1,255,253,0));margin-bottom:28px}
-  .brand{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);margin-bottom:10px}
-  h1{font-size:26px;line-height:1.25;color:#fff;margin-bottom:8px}
-  .sub{color:var(--muted);font-size:14px}
-  .meta{display:flex;flex-wrap:wrap;gap:10px 24px;margin-top:16px;font-size:13px;color:var(--muted)}
-  .meta b{color:var(--text);font-weight:600}
-  h2{font-size:19px;color:#fff;margin:36px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
-  h3{font-size:16px;color:var(--cyan);margin:18px 0 8px}
-  p{margin-bottom:12px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
-  .leak{border-left:3px solid var(--cyan)}
-  .leak .rank{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--bg);background:var(--cyan);border-radius:999px;padding:2px 10px;margin-bottom:10px}
-  .leak h3{color:#fff;font-size:17px;margin-bottom:6px}
-  .evidence{background:var(--panel2);border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:12px 14px;font-size:14px;margin:10px 0}
-  .evidence code{color:var(--cyan);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;word-break:break-all}
-  .quote{color:var(--warn);font-style:italic}
-  .label{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:12px 0 4px}
-  ul,ol{margin:0 0 12px 22px}
-  li{margin-bottom:6px}
-  .fix{border:1px solid rgba(123,216,143,.35);background:rgba(123,216,143,.06);border-radius:12px;padding:20px;margin-bottom:16px}
-  .fix h3{color:var(--ok)}
-  .warnbox{border:1px solid rgba(255,180,84,.35);background:rgba(255,180,84,.06);border-radius:12px;padding:16px 20px;font-size:14px}
-  .warnbox b{color:var(--warn)}
-  table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}
-  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top}
-  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
-  td code{color:var(--cyan);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;word-break:break-all}
-  .funnel{display:flex;flex-direction:column;gap:6px;margin:14px 0}
-  .step{background:var(--panel2);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:10px 14px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
-  .step .name{font-weight:600;color:#fff}
-  .step .note{font-size:13px;color:var(--muted)}
-  .step.leaking{border-color:rgba(255,107,107,.45)}
-  .step.leaking .note{color:var(--bad)}
-  .arrow{align-self:center;color:var(--muted);font-size:14px}
-  footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
-  @media (max-width:600px){h1{font-size:22px}.wrap{padding:20px 14px 60px}}
-  @media print{body{background:#fff;color:#111}.card,header,.fix,.warnbox{border-color:#ccc;background:#fff}h1,h2,h3,.step .name{color:#111}.sub,.meta,.note{color:#555}}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15.5px;line-height:1.65}
+  .page{max-width:880px;margin:0 auto;background:var(--paper);border:1px solid var(--line);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .inner{padding:56px 64px}
+  @media (max-width:760px){.inner{padding:32px 22px}}
+
+  /* language toggle */
+  .langbar{display:flex;justify-content:flex-end;gap:0;border-bottom:1px solid var(--line2);padding:10px 64px 0;background:var(--paper);position:sticky;top:0;z-index:5}
+  @media (max-width:760px){.langbar{padding:8px 22px 0}}
+  .langbtn{font-family:var(--sans);font-size:12.5px;letter-spacing:.08em;padding:6px 16px;border:1px solid var(--line);border-bottom:none;background:transparent;color:var(--muted);cursor:pointer;border-radius:6px 6px 0 0;margin-left:6px}
+  .langbtn.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+  /* masthead */
+  .masthead{border-bottom:3px double var(--ink);padding-bottom:28px;margin-bottom:8px}
+  .firm{font-family:var(--serif);font-size:13px;letter-spacing:.28em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+  h1.doc{font-family:var(--serif);font-size:30px;line-height:1.25;font-weight:700;color:var(--ink);margin-bottom:6px}
+  .docsub{font-family:var(--serif);font-style:italic;font-size:16px;color:var(--ink2);margin-bottom:22px}
+  table.meta{width:100%;border-collapse:collapse;font-size:13.5px}
+  table.meta td{padding:5px 0;border-bottom:1px solid var(--line2);vertical-align:top}
+  table.meta td:first-child{width:190px;color:var(--muted);text-transform:uppercase;font-size:11.5px;letter-spacing:.08em;padding-top:7px}
+  .conf{display:inline-block;margin-top:16px;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--warn);border:1px solid rgba(154,107,31,.4);padding:4px 12px;border-radius:3px}
+
+  /* sections */
+  section{margin-top:44px}
+  h2{font-family:var(--serif);font-size:20px;color:var(--ink);margin-bottom:4px;display:flex;align-items:baseline;gap:12px}
+  h2 .no{font-size:13px;color:var(--accent);letter-spacing:.1em;font-family:var(--sans);font-weight:600}
+  .h2rule{border:none;border-top:1px solid var(--line);margin:10px 0 18px}
+  h3{font-family:var(--serif);font-size:16.5px;color:var(--ink);margin:20px 0 8px}
+  p{margin-bottom:12px;color:var(--ink2)}
+  p.lead{font-size:16.5px;color:var(--ink)}
+  ul,ol{margin:0 0 14px 24px;color:var(--ink2)}
+  li{margin-bottom:7px}
+  strong{color:var(--ink)}
+  .q{font-style:italic;color:var(--warn)}
+
+  /* summary box */
+  .summary{background:var(--accent-soft);border:1px solid rgba(14,116,144,.25);border-left:4px solid var(--accent);padding:20px 24px;border-radius:0 6px 6px 0}
+  .summary p{margin-bottom:8px;color:var(--ink2)}
+  .summary p:last-child{margin-bottom:0}
+
+  /* funnel */
+  .funnel{margin:18px 0;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .fstep{display:flex;gap:16px;padding:12px 18px;border-bottom:1px solid var(--line2);background:#fff;align-items:baseline}
+  .fstep:last-child{border-bottom:none}
+  .fstep .n{font-family:var(--serif);font-size:13px;color:var(--accent);min-width:22px;font-weight:700}
+  .fstep .t{font-weight:600;color:var(--ink);min-width:220px}
+  .fstep .d{font-size:13.5px;color:var(--muted)}
+  .fstep.leak{background:#fdf6f4}
+  .fstep.leak .t{color:var(--bad)}
+  .fstep.leak .d{color:var(--bad)}
+  .flegend{font-size:12.5px;color:var(--muted);margin-top:8px}
+  .flegend .dot{color:var(--bad)}
+
+  /* leak entries */
+  .leakdoc{border:1px solid var(--line);border-radius:6px;margin-bottom:22px;overflow:hidden}
+  .leakdoc header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 20px;background:var(--ink);color:#fff;flex-wrap:wrap}
+  .leakdoc header .rk{font-family:var(--serif);font-size:15px;font-weight:700}
+  .leakdoc header .sev{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;border:1px solid rgba(255,255,255,.4);padding:3px 10px;border-radius:3px}
+  .leakdoc .body{padding:18px 20px}
+  .leakdoc h3{margin-top:0}
+  table.evi{width:100%;border-collapse:collapse;font-size:13.5px;margin:12px 0}
+  table.evi th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);text-align:left;padding:7px 10px;border-bottom:2px solid var(--line);background:#faf9f7}
+  table.evi td{padding:8px 10px;border-bottom:1px solid var(--line2);vertical-align:top;color:var(--ink2)}
+  table.evi td code, code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:var(--accent);word-break:break-all}
+  .impact{background:#faf9f7;border:1px solid var(--line2);border-radius:6px;padding:12px 16px;font-size:14px;margin-top:12px}
+  .impact .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);display:block;margin-bottom:4px}
+
+  /* fix */
+  .fixdoc{border:1px solid rgba(47,107,58,.35);background:#f4f9f4;border-left:4px solid var(--ok);border-radius:0 6px 6px 0;padding:20px 24px}
+  .fixdoc h3{color:var(--ok);margin-top:0}
+
+  /* notices */
+  .notice{border:1px solid rgba(154,107,31,.4);background:#fdf9f0;border-radius:6px;padding:16px 20px;font-size:14px;color:var(--ink2)}
+  .notice b{color:var(--warn)}
+  .nverif{border:1px solid var(--line);border-radius:6px;padding:18px 22px;background:#faf9f7}
+
+  /* colophon */
+  .colophon{margin-top:52px;border-top:3px double var(--ink);padding-top:18px;font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .colophon .sig{font-family:var(--serif);font-style:italic}
+
+  .hidden{display:none}
+  @media print{
+    body{background:#fff}.page{border:none;box-shadow:none;max-width:100%}
+    .langbar{display:none}.inner{padding:20px 10px}
+    .leakdoc header{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    a{color:inherit;text-decoration:none}
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="page">
 
-<header>
-  <div class="brand">Synthetix Lab · Conversion Leak Report</div>
-  <h1>Onde os visitantes da Nify desaparecem — e o que isso custa</h1>
-  <div class="sub">Relatório gratuito, entregue em 48 horas. Revisão pública da superfície do site — sem acesso a dados internos.</div>
-  <div class="meta">
-    <span><b>Preparado para:</b> Thiago Verçosa — CEO &amp; Fundador, Nify</span>
-    <span><b>Site analisado:</b> nify.com.br</span>
-    <span><b>Revisado em:</b> 22 de dezembro de 2026</span>
-    <span><b>Escopo:</b> apenas superfície pública</span>
+  <div class="langbar" role="tablist" aria-label="Language">
+    <button class="langbtn active" id="btn-pt" onclick="setLang('pt')">PORTUGUÊS</button>
+    <button class="langbtn" id="btn-en" onclick="setLang('en')">ENGLISH</button>
   </div>
-</header>
 
-<div class="card">
-  <h3 style="margin-top:0">Resumo executivo</h3>
-  <p>Você pediu o relatório apontando <span class="quote">"Low demos"</span> como a maior fuga. O que a revisão pública mostrou é que o caminho até uma demo <b>existe</b> — mas ele está isolado do site principal, e todos os botões de intenção alta ("Conversar com o time", "Falar com vendas") levam ao cadastro de autoatendimento, não a um humano.</p>
-  <p>Três vazamentos ranqueados abaixo, cada um com a evidência exata (URL + o que foi observado em 22/12/2026). Onde não há dados seus, não há estimativa em dólares — e isso está declarado, não disfarçado.</p>
-</div>
+  <div class="inner">
 
-<h2>O funil, como foi observado</h2>
-<p>Da superfície pública, o caminho de um visitante segue esta sequência. As etapas marcadas em vermelho são onde a evidência pública mostra perda de intenção.</p>
-<div class="funnel">
-  <div class="step"><span class="name">1 · Visita</span><span class="note">Home, /planos, /para-quem, /metodologia, /integracoes, /sobre</span></div>
-  <div class="arrow">↓</div>
-  <div class="step"><span class="name">2 · Leitura do conteúdo</span><span class="note">Cases, metodologia, preços — sem chat, sem resposta a perguntas em tempo real</span></div>
-  <div class="arrow">↓</div>
-  <div class="step leaking"><span class="name">3 · Clique em CTA</span><span class="note">Todos os CTAs — inclusive "Conversar com o time" e "Falar com vendas" — levam a app.nify.com.br/auth/</span></div>
-  <div class="arrow">↓</div>
-  <div class="step leaking"><span class="name">4 · Muro de autenticação</span><span class="note">Cadastro obrigatório antes de qualquer análise; sem amostra de saída antes do login</span></div>
-  <div class="arrow">↓</div>
-  <div class="step"><span class="name">5 · Primeira análise</span><span class="note">Não observável externamente (escopo público)</span></div>
-  <div class="arrow">↓</div>
-  <div class="step"><span class="name">6 · Pro / Enterprise</span><span class="note">Compra de créditos (R$590/490/390) ou contrato sob consulta</span></div>
-</div>
+  <!-- ==================== PORTUGUESE ==================== -->
+  <div id="content-pt" lang="pt-BR">
 
-<h2>Os 3 vazamentos, ranqueados</h2>
+    <div class="masthead">
+      <div class="firm">Synthetix Lab · Conversion Leak Report</div>
+      <h1 class="doc">Diagnóstico de vazamento de conversão — Nify</h1>
+      <div class="docsub">Onde os visitantes desaparecem no caminho até uma demonstração, e o que essa fuga representa</div>
+      <table class="meta">
+        <tr><td>Preparado para</td><td><strong>Thiago Verçosa</strong> — CEO &amp; Fundador, Nify (nify.com.br)</td></tr>
+        <tr><td>Preparado por</td><td>Synthetix Lab — diagnóstico de conversão para SaaS B2B</td></tr>
+        <tr><td>Data da revisão</td><td>22 de dezembro de 2026</td></tr>
+        <tr><td>Identificação</td><td>SLR-20261222-NIFY · Lead 6b2912415cc3bb19d5285e87</td></tr>
+        <tr><td>Escopo</td><td>Superfície pública do site — sem acesso a dados internos, analytics ou código-fonte</td></tr>
+      </table>
+      <span class="conf">Confidencial · Preparado exclusivamente para a Nify</span>
+    </div>
 
-<div class="card leak">
-  <span class="rank">VAZAMENTO 1 · MAIOR IMPACTO</span>
-  <h3>Compradores de intenção alta são roteados para autoatendimento — o caminho de demo existe, mas está isolado</h3>
-  <p>Todo CTA de contato comercial do site principal aponta para a página de cadastro do app. O único caminho humano de demo — formulário "Agendar uma DEMO" + link direto de reunião — vive em <code>nify.com.br/loja-integrada/</code>, uma página de parceiro <b>sem link no menu nem no rodapé</b> do site principal.</p>
-  <div class="evidence">
-    <div class="label">Evidência (observada 22/12/2026)</div>
-    <ul>
-      <li><code>/planos.html</code> → "Conversar com o time" (tier Enterprise) e "Falar com vendas" (CTA final) → <code>https://app.nify.com.br/auth/</code></li>
-      <li><code>/para-quem.html</code> → "Conversar com o time →" (seção Enterprise) → <code>https://app.nify.com.br/auth/</code></li>
-      <li><code>/nify.com.br/loja-integrada/</code> → formulário "Agendar uma DEMO" + "Agende direto uma reunião conosco" → <code>https://calendly.com/thiago-nify/agenda</code></li>
-      <li>Menu e rodapé de todas as páginas principais: nenhum link para <code>/loja-integrada/</code> ou para o Calendly.</li>
-    </ul>
+    <section id="s1">
+      <h2><span class="no">1</span> Sumário executivo</h2>
+      <hr class="h2rule">
+      <div class="summary">
+        <p class="lead">A solicitação indicou <span class="q">"Low demos"</span> como a maior fuga do funil. A revisão pública confirma que o problema existe — e localiza sua causa estrutural.</p>
+        <p>O caminho até uma demonstração <strong>existe</strong>: um formulário de agenda e um link direto de reunião. Contudo, ele está <strong>isolado do site principal</strong> — sem link no menu ou no rodapé — e todos os botões de intenção alta, incluindo os do plano Enterprise, direcionam ao cadastro de autoatendimento, não a um contato humano.</p>
+        <p>Este relatório apresenta três vazamentos ranqueados por impacto, cada um com evidência verificada (URL e data de observação), uma correção imediata aplicável, e a lista explícita do que não pôde ser verificado a partir do exterior. Onde não há dados do cliente, não há estimativa em valores — essa linha é mantida sem exceções.</p>
+      </div>
+    </section>
+
+    <section id="s2">
+      <h2><span class="no">2</span> O funil, conforme observado</h2>
+      <hr class="h2rule">
+      <p>Da superfície pública, o percurso de um visitante segue a sequência abaixo. As etapas assinaladas são onde a evidência pública indica perda de intenção do comprador.</p>
+      <div class="funnel">
+        <div class="fstep"><span class="n">1</span><span class="t">Visita</span><span class="d">Home, /planos, /para-quem, /metodologia, /integracoes, /sobre</span></div>
+        <div class="fstep"><span class="n">2</span><span class="t">Leitura do conteúdo</span><span class="d">Cases, metodologia e preços — sem chat ou resposta em tempo real</span></div>
+        <div class="fstep leak"><span class="n">3</span><span class="t">Clique no CTA</span><span class="d">Todos os CTAs — inclusive "Conversar com o time" e "Falar com vendas" — levam a app.nify.com.br/auth/</span></div>
+        <div class="fstep leak"><span class="n">4</span><span class="t">Muro de autenticação</span><span class="d">Cadastro obrigatório antes de qualquer análise; nenhuma amostra de saída antes do login</span></div>
+        <div class="fstep"><span class="n">5</span><span class="t">Primeira análise</span><span class="d">Não observável externamente (escopo público)</span></div>
+        <div class="fstep"><span class="n">6</span><span class="t">Pro / Enterprise</span><span class="d">Créditos (R$590 / R$490 / R$390) ou contrato sob consulta</span></div>
+      </div>
+      <div class="flegend"><span class="dot">■</span> Etapas assinaladas em vermelho: onde a evidência pública localiza a fuga.</div>
+    </section>
+
+    <section id="s3">
+      <h2><span class="no">3</span> Vazamentos ranqueados</h2>
+      <hr class="h2rule">
+
+      <div class="leakdoc">
+        <header><span class="rk">Vazamento 1 de 3</span><span class="sev">Impacto: Alto</span></header>
+        <div class="body">
+          <h3>Compradores de intenção alta são direcionados ao autoatendimento; o caminho de demonstração existe, porém está órfão</h3>
+          <p>Todo CTA de contato comercial do site principal conduz à página de cadastro do aplicativo. O único caminho humano de demonstração — o formulário "Agendar uma DEMO" e o link direto de reunião — localiza-se em <code>nify.com.br/loja-integrada/</code>, página de parceiro <strong>sem qualquer link no menu ou no rodapé</strong> do site principal.</p>
+          <table class="evi">
+            <tr><th style="width:38%">Evidência</th><th>Observação (22/12/2026)</th></tr>
+            <tr><td><code>/planos.html</code> — "Conversar com o time" (Enterprise) e "Falar com vendas"</td><td>→ <code>https://app.nify.com.br/auth/</code></td></tr>
+            <tr><td><code>/para-quem.html</code> — "Conversar com o time →" (seção Enterprise)</td><td>→ <code>https://app.nify.com.br/auth/</code></td></tr>
+            <tr><td><code>/loja-integrada/</code> — "Agendar uma DEMO" e "Agende direto uma reunião conosco"</td><td>→ formulário + <code>https://calendly.com/thiago-nify/agenda</code></td></tr>
+            <tr><td>Menu e rodapé de todas as páginas principais</td><td>Nenhum link para <code>/loja-integrada/</code> ou para o Calendly</td></tr>
+          </table>
+          <div class="impact"><span class="lbl">Impacto</span>Ranqueado em primeiro lugar por ser o único vazamento que conecta diretamente ao indicador declarado ("low demos"). O comprador Enterprise — aquele que mais valor — não encontra, no site principal, nenhum caminho para falar com um ser humano. <strong>Não há estimativa em valores</strong>: ela exigiria o volume de visitas e o valor por demonstração, ambos listados na seção 5.</div>
+        </div>
+      </div>
+
+      <div class="leakdoc">
+        <header><span class="rk">Vazamento 2 de 3</span><span class="sev">Impacto: Médio</span></header>
+        <div class="body">
+          <h3>A promessa quebrada no momento do valor: "Sem cadastro" versus o muro de autenticação</h3>
+          <p>O site promete, em três pontos diferentes, uma experiência sem fricção — e entrega um muro. A contradição é literal e ocorre na mesma jornada.</p>
+          <table class="evi">
+            <tr><th style="width:38%">Evidência</th><th>Observação (22/12/2026)</th></tr>
+            <tr><td><code>/metodologia.html</code></td><td><span class="q">"Primeira análise gratuita. Sem cadastro. Sem instalação."</span></td></tr>
+            <tr><td>Barra de URL do hero (<code>runDemo()</code>)</td><td>→ <code>app.nify.com.br/auth/?url=…</code> — autenticação obrigatória antes de qualquer análise</td></tr>
+            <tr><td><code>app.nify.com.br/auth/</code></td><td>Nenhuma amostra de análise, prévia de resultado ou captura antes do login — apenas métricas de marketing ("200+ vieses", "47% melhoria média", "3min")</td></tr>
+          </table>
+          <div class="impact"><span class="lbl">Impacto</span>Cada promessa de "sem cadastro" que o visitante lê e depois descobre ser inexata custa credibilidade precisamente no momento da intenção de ação. Para um produto cujo argumento central é rigor científico, essa contradição é o tipo de evidência que um comprador atento utilizará contra a empresa em reunião.</div>
+        </div>
+      </div>
+
+      <div class="leakdoc">
+        <header><span class="rk">Vazamento 3 de 3</span><span class="sev">Impacto: Baixo (acumulativo)</span></header>
+        <div class="body">
+          <h3>Fricção no cadastro e links de confiança inativos</h3>
+          <p>A tela de cadastro apresenta atritos menores, que somados sinalizam "produto em construção" a um comprador que avalia seriedade.</p>
+          <table class="evi">
+            <tr><th style="width:38%">Evidência</th><th>Observação (22/12/2026)</th></tr>
+            <tr><td>Tela "Crie sua Conta"</td><td>Sem login social — o botão "Entrar com Google" existe apenas no login, não no cadastro</td></tr>
+            <tr><td>Checkbox de aceite</td><td>Links "Termos de Uso" e "Política de Privacidade" com <code>href="#"</code> (inativos)</td></tr>
+            <tr><td>Campos do cadastro</td><td>Todos com <code>required=false</code> no HTML — validação apenas por JavaScript (não testada, por escopo)</td></tr>
+          </table>
+          <div class="impact"><span class="lbl">Impacto</span>Cada item isoladamente é de correção barata; em conjunto, compõem a impressão de um produto construído "na maior parte do tempo sozinho" — expressão utilizada pelo próprio fundador em thiagovercosa.com.br — e que um comprador Enterprise nota.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s4">
+      <h2><span class="no">4</span> Correção imediata</h2>
+      <hr class="h2rule">
+      <div class="fixdoc">
+        <h3>Conectar o caminho de demonstração existente ao site principal</h3>
+        <p>O formulário de demonstração e o Calendly (<code>calendly.com/thiago-nify/agenda</code>) já existem. O que falta é visibilidade:</p>
+        <ol>
+          <li>No plano Enterprise de <code>/planos.html</code>: redirecionar "Conversar com o time" de <code>auth/</code> para o Calendly (ou para o formulário de demonstração).</li>
+          <li>Incluir um link "Agendar demonstração" no rodapé de todas as páginas principais.</li>
+          <li>Corrigir a promessa "Sem cadastro" em <code>/metodologia.html</code> — ou exibir uma análise de amostra antes do login.</li>
+        </ol>
+        <p>As três alterações representam cerca de uma tarde de trabalho e atacam diretamente o indicador declarado na solicitação.</p>
+      </div>
+    </section>
+
+    <section id="s5">
+      <h2><span class="no">5</span> Itens não verificáveis a partir do exterior</h2>
+      <hr class="h2rule">
+      <div class="nverif">
+        <p>Este relatório é uma revisão da superfície pública. Sem acesso aos dados internos, os itens abaixo permanecem explicitamente fora do escopo — e nenhuma estimativa de valores foi produzida para suprir essa lacuna:</p>
+        <ul>
+          <li>Tráfego por página e volume real (a faixa de 5–25 mil/mês é declaração do solicitante, não verificada externamente).</li>
+          <li>Taxa de cadastro → primeira análise concluída; volume de demonstrações agendadas; valor médio por cliente (ACV).</li>
+          <li>Jornada pós-cadastro: verificação de e-mail, onboarding, fluxo de compra de créditos.</li>
+          <li>Experiência em dispositivos móveis (revisão realizada em viewport desktop e HTML estático).</li>
+          <li>Peso de página, Core Web Vitals e tempos de carregamento em rede 3G.</li>
+          <li>Campanhas de mídia paga ativas (Meta Pixel e GA4 estão presentes no site; criativos e investimento não verificáveis).</li>
+          <li>Perfil direto do LinkedIn de Thiago Verçosa (cargo confirmado via nify.com.br/sobre.html e thiagovercosa.com.br/sobre).</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="s6">
+      <h2><span class="no">6</span> O que a medição nos dados do cliente acrescentaria</h2>
+      <hr class="h2rule">
+      <p>Este relatório ranqueou os vazamentos por evidência pública. Com cinco números do cliente, a análise passa a ser quantitativa — e a ordem pode se alterar:</p>
+      <ul>
+        <li>Visitas mensais à home e a <code>/planos.html</code></li>
+        <li>Cadastros no aplicativo por mês</li>
+        <li>Análises gratuitas executadas por mês</li>
+        <li>Demonstrações agendadas por mês (atualmente via formulário e Calendly)</li>
+        <li>Valor médio por cliente Pro/Enterprise</li>
+      </ul>
+      <p>Com esses dados, o Vazamento 1 torna-se um valor anual em reais, e a decisão entre corrigir apenas o caminho de demonstração ou reconstruir a jornada completa de cadastro deixa de ser qualitativa. Estimativas serão sempre identificadas como estimativas — em faixas, com a aritmética apresentada. Nenhuma promessa de incremento de conversão é feita.</p>
+    </section>
+
+    <section id="s7">
+      <h2><span class="no">7</span> Escopo, garantias e limites</h2>
+      <hr class="h2rule">
+      <div class="notice">
+        <p><b>Garantia de completude.</b> Este relatório constitui a revisão completa da superfície pública de nify.com.br realizada em 22 de dezembro de 2026. Caso não fosse possível identificar um vazamento a partir dos dados disponíveis, isso seria declarado com clareza — e é exatamente o que a seção 5 faz.</p>
+        <p><b>Sem promessa de incremento.</b> Não há promessa de aumento de conversão ou de receita. Com tráfego na faixa de 5–25 mil visitas mensais, a recomendação honesta é diagnóstico e correção — não medição estatisticamente válida de incremento.</p>
+        <p><b>Estimativas.</b> Todo número estimado será identificado como tal, em faixas, com a base declarada. Nenhum valor deste relatório deve ser lido como receita realizada ou prometida.</p>
+      </div>
+    </section>
+
+    <div class="colophon">
+      <span>Synthetix Lab · Conversion Leak Report · Preparado para Nify · 22 de dezembro de 2026</span>
+      <span class="sig">Diagnóstico primeiro. A correção, depois.</span>
+    </div>
   </div>
-  <div class="label">Impacto</div>
-  <p>Qualitativo, ranqueado em #1: é o único vazamento que conecta diretamente ao KPI que você declarou ("low demos"). Um comprador Enterprise — o que mais valor — não encontra nenhum caminho para falar com um humano no site principal. <b>Não há estimativa em dólares aqui</b> porque isso exigiria seu volume de visitas e seu valor por demo; os dois estão na lista do que não foi possível verificar.</p>
-</div>
 
-<div class="card leak">
-  <span class="rank">VAZAMENTO 2</span>
-  <h3>A promessa quebrada no momento do valor: "Sem cadastro" vs. muro de autenticação</h3>
-  <p>O site promete três vezes a experiência sem fricção — e entrega um muro. A contradição é literal, na mesma página.</p>
-  <div class="evidence">
-    <div class="label">Evidência (observada 22/12/2026)</div>
-    <ul>
-      <li><code>/metodologia.html</code>: <span class="quote">"Primeira análise gratuita. Sem cadastro. Sem instalação."</span></li>
-      <li>Todas as CTAs — inclusive a barra de URL do hero (<code>runDemo()</code> → <code>app.nify.com.br/auth/?url=…</code>) — exigem autenticação antes de qualquer análise.</li>
-      <li><code>app.nify.com.br/auth/</code>: nenhuma amostra de análise, prévia de resultado ou captura de tela antes do login — apenas métricas de marketing ("200+ vieses", "47% melhoria média", "3min").</li>
-    </ul>
+  <!-- ==================== ENGLISH ==================== -->
+  <div id="content-en" lang="en" class="hidden">
+
+    <div class="masthead">
+      <div class="firm">Synthetix Lab · Conversion Leak Report</div>
+      <h1 class="doc">Conversion Leak Diagnosis — Nify</h1>
+      <div class="docsub">Where visitors disappear on the path to a demo — and what that leak represents</div>
+      <table class="meta">
+        <tr><td>Prepared for</td><td><strong>Thiago Verçosa</strong> — CEO &amp; Founder, Nify (nify.com.br)</td></tr>
+        <tr><td>Prepared by</td><td>Synthetix Lab — conversion diagnosis for B2B SaaS</td></tr>
+        <tr><td>Review date</td><td>22 December 2026</td></tr>
+        <tr><td>Reference</td><td>SLR-20261222-NIFY · Lead 6b2912415cc3bb19d5285e87</td></tr>
+        <tr><td>Scope</td><td>Public surface of the site — no access to internal data, analytics, or source code</td></tr>
+      </table>
+      <span class="conf">Confidential · Prepared exclusively for Nify</span>
+    </div>
+
+    <section>
+      <h2><span class="no">1</span> Executive summary</h2>
+      <hr class="h2rule">
+      <div class="summary">
+        <p class="lead">The request named <span class="q">"Low demos"</span> as the largest funnel leak. The public review confirms the problem exists — and locates its structural cause.</p>
+        <p>The path to a demonstration <strong>exists</strong>: a booking form and a direct meeting link. However, it is <strong>isolated from the main site</strong> — unlinked from the menu and footer — and every high-intent button, including the Enterprise-tier ones, routes to self-serve signup rather than to a human contact.</p>
+        <p>This report presents three leaks ranked by impact, each with verified evidence (URL and observation date), one immediate fix that can be applied, and an explicit list of what could not be verified from outside. Where client data is absent, no dollar estimate is made — that line is held without exception.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="no">2</span> The funnel, as observed</h2>
+      <hr class="h2rule">
+      <p>From the public surface, a visitor's path follows the sequence below. The flagged steps are where public evidence indicates buyer-intent loss.</p>
+      <div class="funnel">
+        <div class="fstep"><span class="n">1</span><span class="t">Visit</span><span class="d">Home, /planos, /para-quem, /metodologia, /integracoes, /sobre</span></div>
+        <div class="fstep"><span class="n">2</span><span class="t">Content read</span><span class="d">Cases, methodology, pricing — no chat or real-time answers</span></div>
+        <div class="fstep leak"><span class="n">3</span><span class="t">CTA click</span><span class="d">Every CTA — including "Conversar com o time" and "Falar com vendas" — routes to app.nify.com.br/auth/</span></div>
+        <div class="fstep leak"><span class="n">4</span><span class="t">Authentication wall</span><span class="d">Signup required before any analysis; no sample output shown before login</span></div>
+        <div class="fstep"><span class="n">5</span><span class="t">First analysis</span><span class="d">Not observable externally (public scope)</span></div>
+        <div class="fstep"><span class="n">6</span><span class="t">Pro / Enterprise</span><span class="d">Credits (R$590 / R$490 / R$390) or contract on request</span></div>
+      </div>
+      <div class="flegend"><span class="dot">■</span> Steps flagged in red: where public evidence locates the leak.</div>
+    </section>
+
+    <section>
+      <h2><span class="no">3</span> Ranked leaks</h2>
+      <hr class="h2rule">
+
+      <div class="leakdoc">
+        <header><span class="rk">Leak 1 of 3</span><span class="sev">Impact: High</span></header>
+        <div class="body">
+          <h3>High-intent buyers are routed to self-serve; the demo path exists but is orphaned</h3>
+          <p>Every commercial-contact CTA on the main site leads to the application's signup page. The only human demo path — the "Agendar uma DEMO" form and the direct meeting link — sits at <code>nify.com.br/loja-integrada/</code>, a partner page <strong>with no link anywhere in the main site's menu or footer</strong>.</p>
+          <table class="evi">
+            <tr><th style="width:38%">Evidence</th><th>Observation (22 Dec 2026)</th></tr>
+            <tr><td><code>/planos.html</code> — "Conversar com o time" (Enterprise) and "Falar com vendas"</td><td>→ <code>https://app.nify.com.br/auth/</code></td></tr>
+            <tr><td><code>/para-quem.html</code> — "Conversar com o time →" (Enterprise section)</td><td>→ <code>https://app.nify.com.br/auth/</code></td></tr>
+            <tr><td><code>/loja-integrada/</code> — "Agendar uma DEMO" and "Agende direto uma reunião conosco"</td><td>→ form + <code>https://calendly.com/thiago-nify/agenda</code></td></tr>
+            <tr><td>Menu and footer of all main pages</td><td>No link to <code>/loja-integrada/</code> or to the Calendly</td></tr>
+          </table>
+          <div class="impact"><span class="lbl">Impact</span>Ranked first because it is the only leak that connects directly to the declared metric ("low demos"). The Enterprise buyer — the one who values the product most — finds no path to a human being anywhere on the main site. <strong>No dollar estimate is given</strong>: it would require visit volume and value per demo, both listed in section 5.</div>
+        </div>
+      </div>
+
+      <div class="leakdoc">
+        <header><span class="rk">Leak 2 of 3</span><span class="sev">Impact: Medium</span></header>
+        <div class="body">
+          <h3>The broken promise at the moment of value: "no signup" versus the authentication wall</h3>
+          <p>The site promises, in three separate places, a frictionless experience — and delivers a wall. The contradiction is literal, within the same journey.</p>
+          <table class="evi">
+            <tr><th style="width:38%">Evidence</th><th>Observation (22 Dec 2026)</th></tr>
+            <tr><td><code>/metodologia.html</code></td><td><span class="q">"Primeira análise gratuita. Sem cadastro. Sem instalação."</span> ("First analysis free. No signup. No installation.")</td></tr>
+            <tr><td>Hero URL bar (<code>runDemo()</code>)</td><td>→ <code>app.nify.com.br/auth/?url=…</code> — authentication required before any analysis</td></tr>
+            <tr><td><code>app.nify.com.br/auth/</code></td><td>No sample analysis, result preview, or screenshot before login — only marketing metrics ("200+ vieses", "47% melhoria média", "3min")</td></tr>
+          </table>
+          <div class="impact"><span class="lbl">Impact</span>Every "no signup" promise a visitor reads and then discovers is inaccurate costs credibility precisely at the moment of intent to act. For a product whose central argument is scientific rigor, this contradiction is the kind of evidence an attentive buyer will use against the company in a meeting.</div>
+        </div>
+      </div>
+
+      <div class="leakdoc">
+        <header><span class="rk">Leak 3 of 3</span><span class="sev">Impact: Low (cumulative)</span></header>
+        <div class="body">
+          <h3>Signup friction and inactive trust links</h3>
+          <p>The signup screen presents minor frictions that, combined, signal an unfinished product to a buyer assessing seriousness.</p>
+          <table class="evi">
+            <tr><th style="width:38%">Evidence</th><th>Observation (22 Dec 2026)</th></tr>
+            <tr><td>"Crie sua Conta" screen</td><td>No social login — the "Entrar com Google" button exists on login only, not on signup</td></tr>
+            <tr><td>Terms checkbox</td><td>"Termos de Uso" and "Política de Privacidade" links have <code>href="#"</code> (inactive)</td></tr>
+            <tr><td>Signup fields</td><td>All carry <code>required=false</code> in HTML — validation via JavaScript only (untested, per scope)</td></tr>
+          </table>
+          <div class="impact"><span class="lbl">Impact</span>Each item alone is cheap to fix; together they compose the impression of a product built, in the founder's own words on thiagovercosa.com.br, "mostly alone" — and an Enterprise buyer notices.</div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="no">4</span> Immediate fix</h2>
+      <hr class="h2rule">
+      <div class="fixdoc">
+        <h3>Connect the existing demo path to the main site</h3>
+        <p>The demo form and the Calendly (<code>calendly.com/thiago-nify/agenda</code>) already exist. What is missing is visibility:</p>
+        <ol>
+          <li>On the Enterprise tier of <code>/planos.html</code>: redirect "Conversar com o time" from <code>auth/</code> to the Calendly (or to the demo form).</li>
+          <li>Add an "Agendar demonstração" (Book a demo) link to the footer of all main pages.</li>
+          <li>Correct the "no signup" promise on <code>/metodologia.html</code> — or show one sample analysis before login.</li>
+        </ol>
+        <p>The three changes amount to roughly one afternoon of work and attack the metric named in the request directly.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="no">5</span> Items not verifiable from outside</h2>
+      <hr class="h2rule">
+      <div class="nverif">
+        <p>This report is a review of the public surface. Without access to internal data, the items below remain explicitly out of scope — and no dollar estimate was produced to fill the gap:</p>
+        <ul>
+          <li>Traffic per page and actual volume (the 5–25k/month range is the requester's declaration, not externally verified).</li>
+          <li>Signup → first-analysis-completed rate; demo booking volume; average value per client (ACV).</li>
+          <li>Post-signup journey: email verification, onboarding, credit-purchase flow.</li>
+          <li>Mobile experience (review performed in desktop viewport and static HTML).</li>
+          <li>Page weight, Core Web Vitals, and 3G load times.</li>
+          <li>Active paid-media campaigns (Meta Pixel and GA4 are present on the site; creatives and spend are not verifiable).</li>
+          <li>Thiago Verçosa's direct LinkedIn profile (role confirmed via nify.com.br/sobre.html and thiagovercosa.com.br/sobre).</li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="no">6</span> What measurement on client data would add</h2>
+      <hr class="h2rule">
+      <p>This report ranked the leaks by public evidence. With five numbers from the client, the analysis becomes quantitative — and the order may change:</p>
+      <ul>
+        <li>Monthly visits to home and to <code>/planos.html</code></li>
+        <li>App signups per month</li>
+        <li>Free analyses run per month</li>
+        <li>Demos booked per month (currently via form and Calendly)</li>
+        <li>Average value per Pro/Enterprise client</li>
+      </ul>
+      <p>With those figures, Leak 1 becomes an annual value in reais, and the decision between fixing only the demo path or rebuilding the entire signup journey stops being qualitative. Estimates will always be labeled as estimates — as ranges, with the arithmetic shown. No conversion-lift promise is made.</p>
+    </section>
+
+    <section>
+      <h2><span class="no">7</span> Scope, guarantees, and limits</h2>
+      <hr class="h2rule">
+      <div class="notice">
+        <p><b>Completeness guarantee.</b> This report constitutes the complete review of the public surface of nify.com.br performed on 22 December 2026. Had it not been possible to name a leak from the available data, that would have been stated plainly — and that is exactly what section 5 does.</p>
+        <p><b>No lift promise.</b> There is no promise of conversion or revenue increase. With traffic in the 5–25k monthly-visit range, the honest recommendation is diagnosis and fix — not statistically valid lift measurement.</p>
+        <p><b>Estimates.</b> Any estimated number will be labeled as such, as a range, with its basis declared. No figure in this report should be read as realized or promised revenue.</p>
+      </div>
+    </section>
+
+    <div class="colophon">
+      <span>Synthetix Lab · Conversion Leak Report · Prepared for Nify · 22 December 2026</span>
+      <span class="sig">Diagnosis first. The fix, second.</span>
+    </div>
   </div>
-  <div class="label">Impacto</div>
-  <p>Qualitativo, ranqueado em #2: cada promessa de "sem cadastro" que o visitante lê e depois descobre ser falsa custa credibilidade exatamente no momento em que ele ia agir. Para um produto cujo argumento é rigor científico, essa contradição é o tipo de coisa que um comprador atento usa contra você em reunião.</p>
-</div>
 
-<div class="card leak">
-  <span class="rank">VAZAMENTO 3</span>
-  <h3>Fricção de cadastro + links de confiança quebrados</h3>
-  <p>A tela de cadastro tem atritos pequenos, somados, e links legais mortos — cada um individualmente menor, juntos sinalizam "produto não terminado" para um comprador avaliando seriedade.</p>
-  <div class="evidence">
-    <div class="label">Evidência (observada 22/12/2026)</div>
-    <ul>
-      <li>Tela "Crie sua Conta": <b>sem login social</b> (o botão "Entrar com Google" existe apenas no login, não no cadastro).</li>
-      <li>Links "Termos de Uso" e "Política de Privacidade" no checkbox: <code>href="#"</code> (mortos).</li>
-      <li>Todos os campos do cadastro com <code>required=false</code> no HTML — validação apenas via JS (não testada, por escopo).</li>
-    </ul>
-  </div>
-  <div class="label">Impacto</div>
-  <p>Qualitativo, ranqueado em #3: individually barato de corrigir, e o tipo de detalhe que um fundador que "construiu na maior parte do tempo sozinho" (suas palavras em thiagovercosa.com.br) acumula — e que um comprador Enterprise nota.</p>
-</div>
+  </div><!-- /inner -->
+</div><!-- /page -->
 
-<h2>O que NÃO foi possível verificar</h2>
-<div class="card">
-  <p>Este relatório é uma revisão da superfície pública. Sem acesso aos seus dados, os itens abaixo ficam explicitamente fora — e nenhuma estimativa em dólares foi fabricada para preenchê-los:</p>
-  <ul>
-    <li>Tráfego por página e volume real (a faixa de 5–25k/mo é sua declaração, não verificada externamente).</li>
-    <li>Taxa de cadastro → primeira análise concluída; volume de demos agendadas; ACV.</li>
-    <li>Jornada pós-cadastro: verificação de e-mail, onboarding, fluxo de compra de créditos.</li>
-    <li>Experiência mobile (revisão feita em viewport desktop + HTML estático).</li>
-    <li>Peso de página, Core Web Vitals, tempos de carregamento em 3G.</li>
-    <li>Campanhas de mídia pagas ativas (Meta Pixel e GA4 existem no site; criativos e spend não verificáveis).</li>
-    <li>Perfil direto do LinkedIn de Thiago Verçosa (cargo confirmado via nify.com.br/sobre.html e thiagovercosa.com.br/sobre).</li>
-  </ul>
-</div>
-
-<div class="fix">
-  <h3>Uma correção para fazer hoje</h3>
-  <p><b>Conecte o caminho de demo que já existe ao site principal.</b> Você já tem o formulário de demo e o Calendly (<code>calendly.com/thiago-nify/agenda</code>) — o que falta é visibilidade:</p>
-  <ol>
-    <li>No tier Enterprise de <code>/planos.html</code>: trocar "Conversar com o time" de <code>auth/</code> para o Calendly (ou para o formulário de demo).</li>
-    <li>Adicionar um link "Agendar demo" no rodapé de todas as páginas principais.</li>
-    <li>Corrigir a copy "Sem cadastro" em <code>/metodologia.html</code> — ou mostrar uma análise de amostra antes do login.</li>
-  </ol>
-  <p>As três mudanças são de uma tarde de trabalho e atacam diretamente o KPI que você declarou.</p>
-</div>
-
-<h2>O que uma medição nos seus dados adicionaria</h2>
-<div class="card">
-  <p>Este relatório ranqueou os vazamentos por evidência pública. Com 5 números seus, ele passa a quantificar — e a ordem pode mudar:</p>
-  <ul>
-    <li>Visitas/mo à home e a <code>/planos.html</code></li>
-    <li>Cadastros no app por mês</li>
-    <li>Análises gratuitas rodadas por mês</li>
-    <li>Demos agendadas por mês (hoje, via formulário + Calendly)</li>
-    <li>Valor médio de um cliente Pro/Enterprise</li>
-  </ul>
-  <p>Com isso: o vazamento 1 vira um número em reais por ano, e a decisão entre corrigir só o caminho de demo ou reconstruir a jornada inteira de cadastro deixa de ser opinião. Estimativas sempre rotuladas como estimativas — faixas, com a aritmética mostrada. Nenhum promessa de lift.</p>
-</div>
-
-<div class="warnbox">
-  <b>Sobre garantias e limites.</b> Este relatório é uma revisão completa da superfície pública de nify.com.br em 22/12/2026. Se não conseguíssemos nomear um vazamento a partir dos dados disponíveis, diríamos isso claramente — e é o que fizemos na seção "o que não foi possível verificar". Não há promessa de aumento de conversão ou receita: com tráfego na faixa de 5–25k/mo, a recomendação honesta é diagnóstico + correção, não medição estatisticamente válida de lift. Números estimados serão sempre rotulados como estimativas, com a base declarada.
-</div>
-
-<footer>
-  Synthetix Lab · Conversion Leak Report · Preparado para Nify · 22 de dezembro de 2026<br>
-  Revisão: superfície pública apenas · Sem acesso a dados internos · Estimativas rotuladas como estimativas · Nenhuma promessa de lift.
-</footer>
-
-</div>
+<script>
+function setLang(l){
+  document.getElementById('content-pt').classList.toggle('hidden', l!=='pt');
+  document.getElementById('content-en').classList.toggle('hidden', l!=='en');
+  document.getElementById('btn-pt').classList.toggle('active', l==='pt');
+  document.getElementById('btn-en').classList.toggle('active', l==='en');
+  document.documentElement.lang = (l==='pt') ? 'pt-BR' : 'en';
+  try{ localStorage.setItem('clr-lang', l); }catch(e){}
+  if(history.replaceState) history.replaceState(null,'',(l==='en')?'?lang=en':'?lang=pt');
+}
+(function(){
+  var l='pt';
+  try{
+    var q=(location.search.match(/[?&]lang=(pt|en)/)||[])[1];
+    if(q) l=q; else l=localStorage.getItem('clr-lang')||'pt';
+  }catch(e){}
+  setLang(l);
+})();
+</script>
 </body>
 </html>
